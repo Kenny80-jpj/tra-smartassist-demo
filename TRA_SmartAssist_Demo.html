@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TRA SmartAssist — AI Tax Companion</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --tra-blue:#003B6F;--tra-mid:#1B5E87;--tra-light:#2E86C1;--tra-accent:#00A86B;
+    --tra-gold:#F4A800;--tra-warn:#E74C3C;--bg:#F0F4F8;--surface:#FFFFFF;
+    --surface2:#EAF0F7;--text:#1A2332;--text2:#5A6A7E;--text3:#8A9AB0;
+    --border:#D0DCE8;--chat-bg:#ECE5DD;--msg-out:#DCF8C6;--msg-in:#FFFFFF;
+    --radius:12px;--shadow:0 2px 12px rgba(0,59,111,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+  /* NAV */
+  .topnav{background:var(--tra-blue);display:flex;align-items:center;justify-content:space-between;padding:0 28px;height:60px;box-shadow:0 2px 8px rgba(0,0,0,.18);position:sticky;top:0;z-index:100}
+  .topnav-brand{display:flex;align-items:center;gap:12px}
+  .topnav-logo{width:36px;height:36px;background:var(--tra-gold);border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:'Space Mono',monospace;font-weight:700;font-size:13px;color:var(--tra-blue)}
+  .topnav-title{color:#fff;font-weight:700;font-size:17px}
+  .topnav-sub{color:rgba(255,255,255,.55);font-size:12px}
+  .topnav-badge{background:var(--tra-accent);color:#fff;font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px}
+
+  /* LAYOUT */
+  .layout{display:grid;grid-template-columns:270px 1fr 320px;height:calc(100vh - 60px)}
+
+  /* SIDEBAR */
+  .sidebar{background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto}
+  .sidebar-section{padding:16px 14px 10px;border-bottom:1px solid var(--border)}
+  .sidebar-label{font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--text3);margin-bottom:10px}
+  .stat-card{background:var(--surface2);border-radius:10px;padding:11px 13px;margin-bottom:8px;border-left:3px solid var(--tra-light)}
+  .stat-card.green{border-left-color:var(--tra-accent)}.stat-card.gold{border-left-color:var(--tra-gold)}
+  .stat-num{font-family:'Space Mono',monospace;font-size:22px;font-weight:700;color:var(--tra-blue);line-height:1}
+  .stat-label{font-size:11px;color:var(--text2);margin-top:3px}
+  .quick-actions{padding:12px 14px;border-bottom:1px solid var(--border)}
+  .qa-btn{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:9px;cursor:pointer;font-size:13px;font-weight:500;color:var(--text);transition:background .15s;margin-bottom:4px;border:none;background:transparent;width:100%;text-align:left;font-family:'DM Sans',sans-serif}
+  .qa-btn:hover{background:var(--surface2)}.qa-btn.active{background:var(--tra-blue);color:#fff}
+  .qa-btn .icon{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px;background:var(--surface2);flex-shrink:0}
+  .qa-btn.active .icon{background:rgba(255,255,255,.15)}
+  .criteria-list{padding:13px 14px}
+  .criteria-item{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2);margin-bottom:7px}
+  .criteria-dot{width:7px;height:7px;border-radius:50%;background:var(--tra-accent);flex-shrink:0}
+
+  /* CHAT */
+  .chat-area{display:flex;flex-direction:column;background:var(--chat-bg);background-image:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23c5b99a' fill-opacity='0.12'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/svg%3E")}
+  .chat-header{background:var(--tra-mid);padding:12px 18px;display:flex;align-items:center;gap:12px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+  .chat-avatar{width:40px;height:40px;background:var(--tra-gold);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px}
+  .chat-header-info{flex:1}
+  .chat-header-name{color:#fff;font-weight:600;font-size:15px}
+  .chat-header-status{color:rgba(255,255,255,.7);font-size:12px;display:flex;align-items:center;gap:5px}
+  .online-dot{width:7px;height:7px;background:#4ADE80;border-radius:50%;display:inline-block;animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+  .chat-header-actions{display:flex;gap:8px}
+  .ch-btn{width:34px;height:34px;border-radius:50%;border:none;background:rgba(255,255,255,.12);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;transition:background .15s}
+  .ch-btn:hover{background:rgba(255,255,255,.22)}
+  .chat-mode-tabs{background:var(--tra-blue);display:flex;padding:0 18px}
+  .mode-tab{padding:8px 16px;font-size:12px;font-weight:600;color:rgba(255,255,255,.55);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s}
+  .mode-tab.active{color:var(--tra-gold);border-bottom-color:var(--tra-gold)}
+  .chat-messages{flex:1;overflow-y:auto;padding:16px 18px;display:flex;flex-direction:column;gap:6px;scroll-behavior:smooth}
+  .chat-messages::-webkit-scrollbar{width:4px}
+  .chat-messages::-webkit-scrollbar-thumb{background:rgba(0,0,0,.15);border-radius:4px}
+  .msg-row{display:flex;flex-direction:column;animation:msgIn .2s ease}
+  @keyframes msgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  .msg-row.out{align-items:flex-end}.msg-row.in{align-items:flex-start}
+  .msg-bubble{max-width:74%;padding:9px 13px;border-radius:12px;font-size:14px;line-height:1.55;box-shadow:0 1px 2px rgba(0,0,0,.1);word-wrap:break-word}
+  .msg-row.out .msg-bubble{background:var(--msg-out);border-bottom-right-radius:3px}
+  .msg-row.in .msg-bubble{background:var(--msg-in);border-bottom-left-radius:3px}
+  .msg-time{font-size:10px;color:var(--text3);margin-top:2px;padding:0 4px}
+  .msg-row.out .msg-time{text-align:right}
+  .tick{display:inline-block;margin-left:4px;color:#4FC3F7;font-size:12px}
+  .typing-indicator{display:none;align-items:center;gap:4px;padding:10px 14px;background:white;border-radius:12px;border-bottom-left-radius:3px;width:fit-content;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+  .typing-indicator.visible{display:flex}
+  .typing-dot{width:7px;height:7px;background:var(--text3);border-radius:50%;animation:typingBounce 1.2s infinite}
+  .typing-dot:nth-child(2){animation-delay:.2s}.typing-dot:nth-child(3){animation-delay:.4s}
+  @keyframes typingBounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+  .date-divider{text-align:center;font-size:11px;color:var(--text3);margin:8px 0;font-weight:500}
+  .date-divider span{background:rgba(0,0,0,.08);padding:3px 10px;border-radius:10px}
+  .quick-chips{padding:8px 18px;display:flex;flex-wrap:wrap;gap:6px}
+  .chip{padding:6px 13px;border-radius:18px;border:1.5px solid var(--tra-mid);color:var(--tra-mid);font-size:12px;font-weight:500;cursor:pointer;background:white;transition:all .15s;font-family:'DM Sans',sans-serif}
+  .chip:hover{background:var(--tra-mid);color:white}
+  .chat-input-area{background:var(--surface);padding:10px 14px;display:flex;align-items:flex-end;gap:10px;border-top:1px solid var(--border)}
+  .chat-input{flex:1;border:none;background:var(--surface2);border-radius:22px;padding:10px 16px;font-size:14px;font-family:'DM Sans',sans-serif;resize:none;outline:none;max-height:120px;color:var(--text);line-height:1.4}
+  .chat-input::placeholder{color:var(--text3)}
+  .send-btn{width:42px;height:42px;border-radius:50%;background:var(--tra-accent);border:none;color:white;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:18px;transition:background .15s,transform .1s;flex-shrink:0}
+  .send-btn:hover{background:#009960;transform:scale(1.05)}
+  .send-btn:disabled{background:var(--text3);cursor:not-allowed;transform:none}
+
+  /* ESTIMATOR */
+  .estimator-panel{display:none;flex-direction:column;height:100%;overflow-y:auto;padding:20px 18px;gap:14px;background:var(--chat-bg)}
+  .estimator-panel.active{display:flex}
+  .est-card{background:white;border-radius:12px;padding:18px;box-shadow:var(--shadow)}
+  .est-card h3{font-size:15px;font-weight:700;color:var(--tra-blue);margin-bottom:14px}
+  .form-group{margin-bottom:12px}
+  .form-label{font-size:12px;font-weight:600;color:var(--text2);margin-bottom:5px;display:block;text-transform:uppercase;letter-spacing:.5px}
+  .form-control{width:100%;padding:10px 13px;border:1.5px solid var(--border);border-radius:8px;font-family:'DM Sans',sans-serif;font-size:14px;color:var(--text);background:var(--surface2);outline:none;transition:border-color .15s}
+  .form-control:focus{border-color:var(--tra-light);background:white}
+  .calc-btn{width:100%;padding:12px;background:var(--tra-blue);color:white;border:none;border-radius:9px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:background .15s;margin-top:4px}
+  .calc-btn:hover{background:var(--tra-mid)}
+  .result-card{display:none;background:linear-gradient(135deg,var(--tra-blue),var(--tra-mid));border-radius:12px;padding:20px;color:white}
+  .result-card.visible{display:block}
+  .result-label{font-size:12px;opacity:.75;margin-bottom:4px}
+  .result-amount{font-family:'Space Mono',monospace;font-size:28px;font-weight:700;color:var(--tra-gold);margin-bottom:12px}
+  .result-breakdown{font-size:13px;opacity:.85;line-height:1.8}
+  .result-note{margin-top:12px;font-size:11px;opacity:.65;border-top:1px solid rgba(255,255,255,.2);padding-top:10px}
+
+  /* RIGHT PANEL */
+  .right-panel{background:var(--surface);border-left:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto}
+  .rp-header{padding:16px 18px;border-bottom:1px solid var(--border);font-weight:700;font-size:14px;color:var(--tra-blue)}
+  .rp-section{padding:14px 16px;border-bottom:1px solid var(--border)}
+  .rp-section-title{font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text3);margin-bottom:10px}
+  .progress-item{margin-bottom:10px}
+  .progress-label{display:flex;justify-content:space-between;font-size:12px;color:var(--text2);margin-bottom:4px}
+  .progress-bar{height:6px;background:var(--surface2);border-radius:3px;overflow:hidden}
+  .progress-fill{height:100%;border-radius:3px;background:var(--tra-light);transition:width 1.2s ease}
+  .progress-fill.green{background:var(--tra-accent)}.progress-fill.gold{background:var(--tra-gold)}
+  .info-row{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid var(--surface2);font-size:13px}
+  .info-row:last-child{border-bottom:none}
+  .info-icon{font-size:16px;flex-shrink:0;margin-top:1px}
+  .info-text{flex:1;color:var(--text2);line-height:1.4}
+  .info-text strong{color:var(--text);display:block;font-size:12px;margin-bottom:2px}
+  .deadline-badge{background:linear-gradient(135deg,#E74C3C,#C0392B);color:white;border-radius:10px;padding:12px 14px;font-size:13px;display:flex;align-items:center;gap:10px;margin-top:6px}
+  .deadline-badge .big{font-family:'Space Mono',monospace;font-size:22px;font-weight:700}
+  .lang-switch{display:flex;gap:6px}
+  .lang-btn{flex:1;padding:7px;border:1.5px solid var(--border);border-radius:7px;background:transparent;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:600;color:var(--text2);cursor:pointer;transition:all .15s}
+  .lang-btn.active{background:var(--tra-blue);color:white;border-color:var(--tra-blue)}
+  .criteria-check{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);padding:5px 0;border-bottom:1px solid var(--surface2)}
+  .criteria-check:last-child{border:none}
+  .check-icon{color:var(--tra-accent);font-size:14px}
+
+  /* HOW TO USE MODAL */
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:500;align-items:center;justify-content:center}
+  .modal-overlay.open{display:flex}
+  .modal{background:white;border-radius:16px;width:620px;max-width:95vw;max-height:88vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+  .modal-header{background:var(--tra-blue);padding:20px 24px;border-radius:16px 16px 0 0;display:flex;justify-content:space-between;align-items:center}
+  .modal-header h2{color:white;font-size:18px;font-weight:700}
+  .modal-close{background:rgba(255,255,255,.15);border:none;color:white;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center}
+  .modal-close:hover{background:rgba(255,255,255,.25)}
+  .modal-body{padding:24px}
+  .guide-step{display:flex;gap:14px;margin-bottom:20px}
+  .step-num{width:32px;height:32px;border-radius:50%;background:var(--tra-blue);color:white;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px}
+  .step-content h4{font-size:14px;font-weight:700;color:var(--tra-blue);margin-bottom:4px}
+  .step-content p{font-size:13px;color:var(--text2);line-height:1.6}
+  .guide-section-title{font-size:13px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin:18px 0 10px}
+  .feature-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+  .feature-item{background:var(--surface2);border-radius:10px;padding:12px;border-left:3px solid var(--tra-light)}
+  .feature-item .fi-icon{font-size:20px;margin-bottom:5px}
+  .feature-item h5{font-size:13px;font-weight:700;color:var(--tra-blue);margin-bottom:3px}
+  .feature-item p{font-size:12px;color:var(--text2);line-height:1.5}
+  .tip-box{background:#FFF8E1;border-radius:10px;padding:12px 14px;border-left:3px solid var(--tra-gold);margin-top:6px}
+  .tip-box p{font-size:13px;color:#7B5800;line-height:1.6}
+
+  /* GEPG PAYMENT */
+  .pay-step{animation:msgIn .25s ease}
+  .step-node{display:flex;flex-direction:column;align-items:center;cursor:pointer;flex:1}
+  .sn-circle{width:32px;height:32px;border-radius:50%;background:var(--border);color:var(--text3);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;transition:all .3s;border:2px solid var(--border)}
+  .step-node.active .sn-circle{background:var(--tra-blue);color:white;border-color:var(--tra-blue)}
+  .step-node.done .sn-circle{background:var(--tra-accent);color:white;border-color:var(--tra-accent)}
+  .sn-label{font-size:10px;color:var(--text3);margin-top:4px;font-weight:600;text-align:center;white-space:nowrap}
+  .step-node.active .sn-label,.step-node.done .sn-label{color:var(--tra-blue)}
+  .step-line{flex:1;height:2px;background:var(--border);margin-bottom:14px;transition:background .3s}
+  .step-line.done{background:var(--tra-accent)}
+  .channel-card{background:var(--surface2);border-radius:9px;padding:10px 12px;display:flex;flex-direction:column;gap:3px;border:1px solid var(--border);font-size:12px}
+  .channel-card strong{color:var(--tra-blue);font-size:13px}
+  .channel-card span{color:var(--text2)}
+  .receipt-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--surface2);font-size:13px}
+  .receipt-row span:first-child{color:var(--text2)}
+  .receipt-row span:last-child{font-weight:600;color:var(--text);text-align:right;max-width:55%}
+
+  ::-webkit-scrollbar{width:5px;height:5px}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:5px}
+  body.sw-lang .sw{display:inline}
+  body.sw-lang .en{display:none}
+  .sw{display:none}
+
+  @media(max-width:960px){
+    .layout{grid-template-columns:1fr}
+    .sidebar,.right-panel{display:none}
+  }
+</style>
+</head>
+<body>
+
+<!-- HOW TO USE MODAL -->
+<div class="modal-overlay" id="howToModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>📖 How to Use TRA SmartAssist</h2>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+
+      <div class="guide-section-title">What is TRA SmartAssist?</div>
+      <p style="font-size:13px;color:var(--text2);line-height:1.7;margin-bottom:16px">
+        TRA SmartAssist is an AI-powered tax companion designed for Tanzanian taxpayers. It helps you estimate taxes, answer tax questions, guide dispute filing, and assist with TIN registration — all from your browser, WhatsApp, or USSD. This demo runs fully offline with no internet required.
+      </p>
+
+      <div class="guide-section-title">Key Features</div>
+      <div class="feature-grid">
+        <div class="feature-item">
+          <div class="fi-icon">💬</div>
+          <h5>AI Chat Assistant</h5>
+          <p>Ask any tax question in English or Kiswahili and get an instant guided response</p>
+        </div>
+        <div class="feature-item">
+          <div class="fi-icon">🧮</div>
+          <h5>Tax Estimator</h5>
+          <p>Enter your business details to calculate your estimated monthly tax liability</p>
+        </div>
+        <div class="feature-item">
+          <div class="fi-icon">⚖️</div>
+          <h5>Dispute Guide</h5>
+          <p>Step-by-step guidance on how to file a tax dispute with TRA</p>
+        </div>
+        <div class="feature-item">
+          <div class="fi-icon">📋</div>
+          <h5>TIN Registration</h5>
+          <p>Guided flow for unregistered businesses to get their Tax Identification Number</p>
+        </div>
+      </div>
+
+      <div class="guide-section-title">How to Use the Chat</div>
+      <div class="guide-step">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <h4>Use the Quick Chips</h4>
+          <p>Tap any of the suggested topic buttons (e.g. "Estimate my tax", "Tax dispute") to start a conversation instantly without typing.</p>
+        </div>
+      </div>
+      <div class="guide-step">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <h4>Type Your Own Question</h4>
+          <p>Click the text box at the bottom, type your tax question in English or Kiswahili, then press <strong>Enter</strong> or click the green send button.</p>
+        </div>
+      </div>
+      <div class="guide-step">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <h4>Read the Response</h4>
+          <p>SmartAssist replies in seconds with clear, plain-language guidance. Follow-up questions are welcome — the assistant remembers the topic.</p>
+        </div>
+      </div>
+      <div class="guide-step">
+        <div class="step-num">4</div>
+        <div class="step-content">
+          <h4>Switch Language</h4>
+          <p>Click the 🌐 globe icon in the chat header or use the Language panel on the right to switch between English and Kiswahili at any time.</p>
+        </div>
+      </div>
+
+      <div class="guide-section-title">How to Use the Tax Estimator</div>
+      <div class="guide-step">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <h4>Open the Estimator Tab</h4>
+          <p>Click <strong>"🧮 Estimator"</strong> in the top tab bar or click <strong>"Tax Estimator"</strong> in the left sidebar navigation.</p>
+        </div>
+      </div>
+      <div class="guide-step">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <h4>Fill in Your Business Details</h4>
+          <p>Select your business type, enter your monthly turnover (in TZS), choose your location, VAT status, and number of employees.</p>
+        </div>
+      </div>
+      <div class="guide-step">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <h4>Click Calculate</h4>
+          <p>Press <strong>"Calculate My Estimated Tax"</strong>. Your estimated monthly tax, applicable rate band, and a plain-language breakdown will appear instantly.</p>
+        </div>
+      </div>
+
+      <div class="guide-section-title">Navigation Tips</div>
+      <div class="guide-step">
+        <div class="step-num">💡</div>
+        <div class="step-content">
+          <h4>Left Sidebar</h4>
+          <p>Use the sidebar buttons to jump between Chat, Estimator, Dispute Guide, and TIN Registration quickly.</p>
+        </div>
+      </div>
+      <div class="guide-step">
+        <div class="step-num">🗑️</div>
+        <div class="step-content">
+          <h4>Clear Chat</h4>
+          <p>Click the trash icon in the chat header to start a fresh conversation at any time.</p>
+        </div>
+      </div>
+
+      <div class="tip-box">
+        <p>💡 <strong>Works fully offline.</strong> This demo runs entirely in your browser — no internet connection required. All responses are powered by a built-in TRA knowledge base. Open the HTML file by double-clicking it in any browser (Chrome, Edge, Firefox, Brave).</p>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- TOP NAV -->
+<nav class="topnav">
+  <div class="topnav-brand">
+    <div class="topnav-logo">TRA</div>
+    <div>
+      <div class="topnav-title">SmartAssist</div>
+      <div class="topnav-sub">AI Tax Companion · Tanzania Revenue Authority</div>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px">
+    <button onclick="openModal()" style="background:rgba(255,255,255,.15);border:none;color:white;padding:7px 14px;border-radius:20px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:600">📖 How to Use</button>
+    <div class="topnav-badge">🏆 Innovation Challenge Demo</div>
+  </div>
+</nav>
+
+<div class="layout">
+
+  <!-- LEFT SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Live Statistics</div>
+      <div class="stat-card green">
+        <div class="stat-num" id="queriesCount">0</div>
+        <div class="stat-label">Queries handled</div>
+      </div>
+      <div class="stat-card gold">
+        <div class="stat-num" id="estimatesCount">0</div>
+        <div class="stat-label">Tax estimates generated</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">24/7</div>
+        <div class="stat-label">AI availability</div>
+      </div>
+    </div>
+    <div class="quick-actions">
+      <div class="sidebar-label">Navigation</div>
+      <button class="qa-btn active" id="nav-chat" onclick="switchMode('chat')">
+        <span class="icon">💬</span><span class="en">AI Chat Assistant</span><span class="sw">Msaidizi wa AI</span>
+      </button>
+      <button class="qa-btn" id="nav-estimator" onclick="switchMode('estimator')">
+        <span class="icon">🧮</span><span class="en">Tax Estimator</span><span class="sw">Kikokotoo cha Kodi</span>
+      </button>
+      <button class="qa-btn" onclick="switchMode('chat');sendChip('How do I file a tax dispute with TRA?')">
+        <span class="icon">⚖️</span><span class="en">Dispute Guide</span><span class="sw">Mwongozo wa Malalamiko</span>
+      </button>
+      <button class="qa-btn" onclick="switchMode('chat');sendChip('How do I register my business for TIN?')">
+        <span class="icon">📋</span><span class="en">TIN Registration</span><span class="sw">Usajili wa TIN</span>
+      </button>
+    </div>
+    <div class="criteria-list">
+      <div class="sidebar-label">TRA Criteria Covered</div>
+      <div class="criteria-item"><div class="criteria-dot"></div>Expand the tax base</div>
+      <div class="criteria-item"><div class="criteria-dot"></div>Reduce collection costs</div>
+      <div class="criteria-item"><div class="criteria-dot"></div>AI for service delivery</div>
+      <div class="criteria-item"><div class="criteria-dot"></div>Solve disputes faster</div>
+      <div class="criteria-item"><div class="criteria-dot"></div>Improve digital services</div>
+      <div class="criteria-item"><div class="criteria-dot"></div>Help SMEs with tax estimation</div>
+    </div>
+  </aside>
+
+  <!-- MAIN CHAT -->
+  <main class="chat-area" style="display:flex;flex-direction:column">
+    <div class="chat-header">
+      <div class="chat-avatar">🤖</div>
+      <div class="chat-header-info">
+        <div class="chat-header-name">TRA SmartAssist</div>
+        <div class="chat-header-status">
+          <span class="online-dot"></span>
+          <span class="en">Online · Built-in AI · No internet needed</span>
+          <span class="sw">Mtandaoni · AI iliyojengwa ndani</span>
+        </div>
+      </div>
+      <div class="chat-header-actions">
+        <button class="ch-btn" onclick="toggleLang()" title="Switch Language">🌐</button>
+        <button class="ch-btn" onclick="clearChat()" title="Clear Chat">🗑️</button>
+      </div>
+    </div>
+
+    <div class="chat-mode-tabs">
+      <div class="mode-tab active" id="tab-chat" onclick="switchMode('chat')">💬 <span class="en">Chat</span><span class="sw">Mazungumzo</span></div>
+      <div class="mode-tab" id="tab-estimator" onclick="switchMode('estimator')">🧮 <span class="en">Estimator</span><span class="sw">Kikokotoo</span></div>
+      <div class="mode-tab" id="tab-payment" onclick="switchMode('payment')">💳 <span class="en">Pay Tax</span><span class="sw">Lipa Kodi</span> <span style="font-size:9px;background:var(--tra-gold);color:var(--tra-blue);padding:1px 5px;border-radius:8px;margin-left:3px;font-weight:700">CONCEPT</span></div>
+    </div>
+
+    <!-- CHAT VIEW -->
+    <div id="chat-view" style="display:flex;flex-direction:column;flex:1;overflow:hidden">
+      <div class="chat-messages" id="chatMessages">
+        <div class="date-divider"><span>Today</span></div>
+        <div class="msg-row in">
+          <div class="msg-bubble">
+            <span class="en">👋 Habari! I am <strong>TRA SmartAssist</strong>, your AI tax companion.<br><br>I can help you with:<br>• 🧮 Estimating your taxes<br>• ❓ Answering tax questions<br>• ⚖️ Filing a tax dispute<br>• 📋 Registering for TIN<br>• 📅 Tax deadlines & filing<br><br>How can I assist you today?</span>
+            <span class="sw">👋 Habari! Mimi ni <strong>TRA SmartAssist</strong>, msaidizi wako wa kodi.<br><br>Naweza kukusaidia na:<br>• 🧮 Kukokotoa kodi yako<br>• ❓ Kujibu maswali ya kodi<br>• ⚖️ Kuwasilisha malalamiko<br>• 📋 Kusajili TIN<br>• 📅 Muda wa kuwasilisha kodi<br><br>Ninaweza kukusaidia vipi?</span>
+          </div>
+          <div class="msg-time">09:00</div>
+        </div>
+      </div>
+      <div style="padding:6px 18px 0">
+        <div class="typing-indicator" id="typingIndicator">
+          <div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>
+        </div>
+      </div>
+      <div class="quick-chips" id="quickChips">
+        <div class="chip" onclick="sendChip('What taxes apply to small businesses in Tanzania?')">💰 SME taxes</div>
+        <div class="chip" onclick="sendChip('How do I estimate my business tax?')">🧮 Estimate tax</div>
+        <div class="chip" onclick="sendChip('How do I register for TIN?')">📋 TIN Registration</div>
+        <div class="chip" onclick="sendChip('How do I file a tax dispute with TRA?')">⚖️ Tax dispute</div>
+        <div class="chip" onclick="sendChip('When are tax returns due in Tanzania?')">📅 Deadlines</div>
+        <div class="chip" onclick="sendChip('What is VAT and when must I register?')">🧾 VAT info</div>
+      </div>
+      <div class="chat-input-area">
+        <textarea class="chat-input" id="chatInput" rows="1" placeholder="Type your tax question..." onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()">➤</button>
+      </div>
+    </div>
+
+    <!-- ESTIMATOR VIEW -->
+    <div class="estimator-panel" id="estimator-view">
+      <div class="est-card">
+        <h3>🧮 <span class="en">Smart Tax Estimator</span><span class="sw">Kikokotoo cha Kodi</span></h3>
+        <div class="form-group">
+          <label class="form-label">Business Type</label>
+          <select class="form-control" id="bizType">
+            <option value="">Select business type...</option>
+            <option value="retail">Retail Shop / Duka</option>
+            <option value="bodaboda">Bodaboda / Transport</option>
+            <option value="food">Food & Restaurant</option>
+            <option value="services">Professional Services</option>
+            <option value="agriculture">Agriculture / Kilimo</option>
+            <option value="manufacturing">Manufacturing</option>
+            <option value="other">Other / Nyingine</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Monthly Turnover (TZS)</label>
+          <input type="number" class="form-control" id="turnover" placeholder="e.g. 2000000">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Business Location</label>
+          <select class="form-control" id="location">
+            <option value="urban">Urban / Mjini</option>
+            <option value="rural">Rural / Vijijini</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Registered for VAT?</label>
+          <select class="form-control" id="vatReg">
+            <option value="no">No — Annual turnover below TZS 200M</option>
+            <option value="yes">Yes — Registered for VAT</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Number of Employees</label>
+          <select class="form-control" id="employees">
+            <option value="0">Solo / Self-employed</option>
+            <option value="1-5">1–5 employees</option>
+            <option value="6-20">6–20 employees</option>
+            <option value="20+">20+ employees</option>
+          </select>
+        </div>
+        <button class="calc-btn" onclick="calculateTax()">
+          <span class="en">Calculate My Estimated Tax</span><span class="sw">Kokotoa Kodi Yangu</span>
+        </button>
+      </div>
+      <div class="result-card" id="taxResult">
+        <div class="result-label">ESTIMATED MONTHLY TAX</div>
+        <div class="result-amount" id="resultAmount">TZS 0</div>
+        <div class="result-breakdown" id="resultBreakdown"></div>
+        <div class="result-note">⚠️ This is an estimate based on TRA presumptive tax tables. Visit tra.go.tz or consult a TRA officer for exact assessment.</div>
+      </div>
+      <div class="est-card" style="font-size:13px;color:var(--text2);line-height:1.7">
+        <h3 style="margin-bottom:8px">ℹ️ About This Estimator</h3>
+        Uses TRA's simplified tax regime for small businesses. Businesses with annual turnover under TZS 100M may qualify for the <strong>Presumptive Tax</strong> regime. Those above TZS 200M must register for VAT (18%).
+      </div>
+    </div>
+  </main>
+
+  <!-- GEPG PAYMENT VIEW -->
+  <div class="estimator-panel" id="payment-view" style="background:#F0F4F8">
+
+    <!-- CONCEPT BANNER -->
+    <div style="background:linear-gradient(135deg,#F4A800,#e09600);border-radius:12px;padding:14px 18px;display:flex;align-items:center;gap:12px">
+      <div style="font-size:26px">💡</div>
+      <div>
+        <div style="font-weight:700;font-size:14px;color:#003B6F">Concept Demonstration</div>
+        <div style="font-size:12px;color:#5a4000;line-height:1.5">This shows how TRA SmartAssist would integrate with Tanzania's <strong>GePG (Government e-Payment Gateway)</strong> to process real tax payments and issue official receipts. In a live deployment, this connects directly to TRA's payment infrastructure.</div>
+      </div>
+    </div>
+
+    <!-- STEP INDICATOR -->
+    <div style="background:white;border-radius:12px;padding:16px 18px;box-shadow:0 2px 8px rgba(0,59,111,.08)">
+      <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#8A9AB0;margin-bottom:14px">Payment Progress</div>
+      <div style="display:flex;align-items:center;gap:0" id="stepTrack">
+        <div class="step-node active" id="sn1" onclick="goStep(1)"><div class="sn-circle">1</div><div class="sn-label">Tax Details</div></div>
+        <div class="step-line" id="sl1"></div>
+        <div class="step-node" id="sn2" onclick="goStep(2)"><div class="sn-circle">2</div><div class="sn-label">GePG Control</div></div>
+        <div class="step-line" id="sl2"></div>
+        <div class="step-node" id="sn3" onclick="goStep(3)"><div class="sn-circle">3</div><div class="sn-label">Pay Now</div></div>
+        <div class="step-line" id="sl3"></div>
+        <div class="step-node" id="sn4" onclick="goStep(4)"><div class="sn-circle">4</div><div class="sn-label">Receipt</div></div>
+      </div>
+    </div>
+
+    <!-- STEP 1: TAX DETAILS -->
+    <div class="pay-step" id="pay-step-1">
+      <div class="est-card">
+        <h3 style="margin-bottom:16px">🧾 Enter Your Tax Details</h3>
+        <div class="form-group">
+          <label class="form-label">TIN (Tax Identification Number)</label>
+          <input class="form-control" id="p-tin" placeholder="e.g. 100-123-456" maxlength="15">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Full Name / Business Name</label>
+          <input class="form-control" id="p-name" placeholder="e.g. Kennedy Asifiwe / Duka la Kennedy">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tax Type</label>
+          <select class="form-control" id="p-taxtype">
+            <option value="">Select tax type...</option>
+            <option value="presumptive">Presumptive Tax</option>
+            <option value="vat">VAT Return</option>
+            <option value="paye">PAYE</option>
+            <option value="corporate">Corporate Income Tax</option>
+            <option value="sdl">Skills Development Levy (SDL)</option>
+            <option value="withholding">Withholding Tax</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tax Period</label>
+          <select class="form-control" id="p-period">
+            <option value="Q2-2026">Q2 2026 (April – June)</option>
+            <option value="Q1-2026">Q1 2026 (January – March)</option>
+            <option value="2025">Annual 2025</option>
+            <option value="Jun-2026">June 2026 (Monthly)</option>
+            <option value="May-2026">May 2026 (Monthly)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Amount to Pay (TZS)</label>
+          <input class="form-control" id="p-amount" placeholder="e.g. 45,000" type="number">
+        </div>
+        <button class="calc-btn" onclick="step1Next()">Generate GePG Control Number →</button>
+      </div>
+    </div>
+
+    <!-- STEP 2: GEPG CONTROL NUMBER -->
+    <div class="pay-step" id="pay-step-2" style="display:none">
+      <div class="est-card">
+        <h3 style="margin-bottom:4px">✅ GePG Control Number Generated</h3>
+        <p style="font-size:12px;color:var(--text2);margin-bottom:16px">Your unique GePG payment control number has been issued by Tanzania's Government e-Payment Gateway. Use this number to pay via any channel below.</p>
+
+        <div style="background:var(--surface2);border-radius:10px;padding:16px;border:2px dashed var(--tra-light);text-align:center;margin-bottom:16px">
+          <div style="font-size:11px;font-weight:700;letter-spacing:1px;color:var(--text3);text-transform:uppercase;margin-bottom:6px">GePG Control Number</div>
+          <div style="font-family:'Space Mono',monospace;font-size:28px;font-weight:700;color:var(--tra-blue);letter-spacing:3px" id="gepg-number">—</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:6px">Valid for 24 hours · Do not share</div>
+        </div>
+
+        <div id="gepg-summary" style="font-size:13px;color:var(--text2);line-height:2;background:white;border-radius:8px;padding:12px;border:1px solid var(--border);margin-bottom:16px"></div>
+
+        <div style="font-size:12px;font-weight:700;color:var(--text2);margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px">Pay Using This Control Number Via:</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px">
+          <div class="channel-card">📱<strong>M-Pesa</strong><span>Dial *150*00#</span></div>
+          <div class="channel-card">📱<strong>Airtel Money</strong><span>Dial *150*60#</span></div>
+          <div class="channel-card">🏦<strong>CRDB / NMB</strong><span>Bank transfer</span></div>
+          <div class="channel-card">🌐<strong>Internet Banking</strong><span>Online payment</span></div>
+        </div>
+
+        <button class="calc-btn" onclick="step2Next()">Simulate Payment Confirmation →</button>
+        <button onclick="goStep(1)" style="width:100%;padding:10px;background:transparent;border:1.5px solid var(--border);border-radius:9px;font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text2);cursor:pointer;margin-top:8px">← Back</button>
+      </div>
+    </div>
+
+    <!-- STEP 3: PAYMENT PROCESSING -->
+    <div class="pay-step" id="pay-step-3" style="display:none">
+      <div class="est-card" style="text-align:center;padding:32px 20px">
+        <div style="font-size:48px;margin-bottom:12px" id="proc-icon">⏳</div>
+        <h3 id="proc-title" style="margin-bottom:8px;text-align:center">Processing Payment...</h3>
+        <p id="proc-msg" style="font-size:13px;color:var(--text2);line-height:1.7;max-width:320px;margin:0 auto 20px"></p>
+        <div id="proc-bar-wrap" style="background:var(--surface2);border-radius:8px;height:8px;overflow:hidden;max-width:320px;margin:0 auto">
+          <div id="proc-bar" style="height:100%;background:var(--tra-accent);border-radius:8px;width:0%;transition:width .4s ease"></div>
+        </div>
+        <p id="proc-step-label" style="font-size:11px;color:var(--text3);margin-top:8px"></p>
+      </div>
+    </div>
+
+    <!-- STEP 4: OFFICIAL RECEIPT -->
+    <div class="pay-step" id="pay-step-4" style="display:none">
+
+      <!-- Receipt card -->
+      <div style="background:white;border-radius:14px;box-shadow:0 4px 20px rgba(0,59,111,.13);overflow:hidden">
+
+        <!-- Receipt header -->
+        <div style="background:var(--tra-blue);padding:18px 20px;text-align:center">
+          <div style="color:var(--tra-gold);font-family:'Space Mono',monospace;font-weight:700;font-size:13px;letter-spacing:2px;margin-bottom:4px">UNITED REPUBLIC OF TANZANIA</div>
+          <div style="color:white;font-weight:700;font-size:16px">Tanzania Revenue Authority</div>
+          <div style="color:rgba(255,255,255,.7);font-size:12px;margin-top:2px">Official Tax Payment Receipt</div>
+          <div style="background:var(--tra-accent);display:inline-block;padding:3px 12px;border-radius:12px;color:white;font-size:11px;font-weight:700;margin-top:8px;letter-spacing:.5px">✓ PAYMENT CONFIRMED</div>
+        </div>
+
+        <!-- Receipt body -->
+        <div style="padding:18px 20px">
+          <div class="receipt-row"><span>Receipt No.</span><span id="r-receipt-no" style="font-family:'Space Mono',monospace;font-weight:700;color:var(--tra-blue)"></span></div>
+          <div class="receipt-row"><span>GePG Control No.</span><span id="r-gepg-no" style="font-family:'Space Mono',monospace;font-size:12px"></span></div>
+          <div class="receipt-row"><span>Taxpayer Name</span><span id="r-name"></span></div>
+          <div class="receipt-row"><span>TIN</span><span id="r-tin"></span></div>
+          <div class="receipt-row"><span>Tax Type</span><span id="r-taxtype"></span></div>
+          <div class="receipt-row"><span>Tax Period</span><span id="r-period"></span></div>
+          <div class="receipt-row"><span>Payment Date</span><span id="r-date"></span></div>
+          <div class="receipt-row"><span>Payment Channel</span><span id="r-channel"></span></div>
+          <div style="border-top:2px solid var(--tra-blue);margin:12px 0;padding-top:12px;display:flex;justify-content:space-between;align-items:center">
+            <span style="font-weight:700;font-size:14px;color:var(--tra-blue)">AMOUNT PAID</span>
+            <span id="r-amount" style="font-family:'Space Mono',monospace;font-size:20px;font-weight:700;color:var(--tra-accent)"></span>
+          </div>
+        </div>
+
+        <!-- QR & verification -->
+        <div style="background:var(--surface2);padding:14px 20px;display:flex;align-items:center;gap:14px">
+          <div id="qr-placeholder" style="width:64px;height:64px;background:white;border-radius:8px;padding:4px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--text3);text-align:center;border:1px solid var(--border)">QR Code<br>Verification</div>
+          <div style="font-size:11px;color:var(--text2);line-height:1.7">
+            <strong style="color:var(--tra-blue);display:block;margin-bottom:2px">Verify this receipt</strong>
+            Visit <strong>tra.go.tz/verify</strong> and enter the receipt number, or scan the QR code.<br>
+            <span style="color:var(--text3)">Powered by GePG — Government e-Payment Gateway</span>
+          </div>
+        </div>
+
+        <!-- Concept watermark strip -->
+        <div style="background:#FFF8E1;padding:9px 18px;text-align:center;border-top:1px solid #F4A800">
+          <span style="font-size:11px;color:#7B5800;font-weight:600">⚠️ CONCEPT ONLY — In a live deployment, this receipt is digitally signed and recorded in TRA's official system via GePG</span>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <button class="calc-btn" onclick="printReceipt()" style="background:var(--tra-accent)">🖨️ Print Receipt</button>
+        <button class="calc-btn" onclick="resetPayment()">💳 New Payment</button>
+      </div>
+
+      <!-- Integration note -->
+      <div style="background:white;border-radius:12px;padding:16px;border-left:4px solid var(--tra-light);font-size:13px;color:var(--text2);line-height:1.7">
+        <strong style="color:var(--tra-blue);display:block;margin-bottom:6px">🔗 How This Works in Production</strong>
+        In a live implementation, TRA SmartAssist connects to <strong>GePG</strong> — Tanzania's official Government e-Payment Gateway — which:
+        <br>• Generates a unique, time-limited control number for each tax obligation
+        <br>• Accepts payment from M-Pesa, Airtel Money, Tigo Pesa, and all major banks
+        <br>• Issues a digitally signed official receipt recorded in TRA's database
+        <br>• Sends SMS confirmation to the taxpayer instantly
+        <br>• Allows receipt verification at tra.go.tz/verify
+      </div>
+    </div>
+
+  </div>
+  <!-- END GEPG PAYMENT VIEW -->
+
+  <!-- RIGHT PANEL -->
+  <aside class="right-panel">
+    <div class="rp-header">📊 System Overview</div>
+    <div class="rp-section">
+      <div class="rp-section-title">Service Coverage</div>
+      <div class="progress-item">
+        <div class="progress-label"><span>Tax Q&A</span><span>AI-powered</span></div>
+        <div class="progress-bar"><div class="progress-fill green" id="p1" style="width:0%"></div></div>
+      </div>
+      <div class="progress-item">
+        <div class="progress-label"><span>Tax Estimation</span><span>Automated</span></div>
+        <div class="progress-bar"><div class="progress-fill" id="p2" style="width:0%"></div></div>
+      </div>
+      <div class="progress-item">
+        <div class="progress-label"><span>Dispute Guidance</span><span>Step-by-step</span></div>
+        <div class="progress-bar"><div class="progress-fill gold" id="p3" style="width:0%"></div></div>
+      </div>
+      <div class="progress-item">
+        <div class="progress-label"><span>TIN Registration</span><span>Guided flow</span></div>
+        <div class="progress-bar"><div class="progress-fill green" id="p4" style="width:0%"></div></div>
+      </div>
+    </div>
+    <div class="rp-section">
+      <div class="rp-section-title">Access Channels</div>
+      <div class="info-row"><div class="info-icon">💬</div><div class="info-text"><strong>WhatsApp</strong>Available now · Most popular channel</div></div>
+      <div class="info-row"><div class="info-icon">🌐</div><div class="info-text"><strong>Web Portal (tra.go.tz)</strong>Embedded chat widget</div></div>
+      <div class="info-row"><div class="info-icon">📱</div><div class="info-text"><strong>USSD *152#</strong>For basic phones · No internet needed</div></div>
+      <div class="info-row"><div class="info-icon">🤖</div><div class="info-text"><strong>AI Engine</strong>Swahili + English · Runs 24/7</div></div>
+    </div>
+    <div class="rp-section">
+      <div class="rp-section-title">Challenge Criteria</div>
+      <div class="criteria-check"><span class="check-icon">✅</span> Expand the tax base</div>
+      <div class="criteria-check"><span class="check-icon">✅</span> Reduce collection costs</div>
+      <div class="criteria-check"><span class="check-icon">✅</span> AI for service delivery</div>
+      <div class="criteria-check"><span class="check-icon">✅</span> Solve disputes faster</div>
+      <div class="criteria-check"><span class="check-icon">✅</span> Improve digital services</div>
+      <div class="criteria-check"><span class="check-icon">✅</span> SME tax estimation</div>
+    </div>
+    <div class="rp-section">
+      <div class="rp-section-title">Submission Deadline</div>
+      <div class="deadline-badge"><div><div class="big">31 July</div><div style="font-size:12px;opacity:.85">2026 · TRA Innovation Portal</div></div>⏳</div>
+    </div>
+    <div class="rp-section">
+      <div class="rp-section-title">Language</div>
+      <div class="lang-switch">
+        <button class="lang-btn active" id="langEn" onclick="setLang('en')">🇬🇧 English</button>
+        <button class="lang-btn" id="langSw" onclick="setLang('sw')">🇹🇿 Kiswahili</button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script>
+// ===================== KNOWLEDGE BASE =====================
+const KB = {
+  en: {
+    // SME / small business taxes
+    "sme|small business|small businesses|duka|bodaboda|informal|micro": `📊 *Taxes for Small Businesses in Tanzania*\n\nThe main taxes that apply:\n\n1️⃣ *Presumptive Tax* — for businesses with annual turnover below TZS 100M. Rates range from 0% to 3.5% depending on your income band.\n\n2️⃣ *Skills Development Levy (SDL)* — 4% of gross payroll if you have employees.\n\n3️⃣ *VAT* — only required if your annual turnover exceeds TZS 200M (rate: 18%).\n\n4️⃣ *PAYE* — Pay As You Earn, applies to employee salaries (0%–30% graduated).\n\n💡 *Good news:* If your annual turnover is below TZS 4M, no tax is payable under the presumptive regime.\n\nWould you like me to estimate your specific tax? Use the 🧮 Estimator tab for an instant calculation.`,
+
+    // Estimate / calculate
+    "estimate|calculate|how much tax|my tax|kokotoa": `🧮 *Estimate Your Tax*\n\nTo get a personalised tax estimate, click the *🧮 Estimator* tab at the top of this window.\n\nYou'll need:\n• Your business type (retail, transport, food, etc.)\n• Monthly turnover in TZS\n• Whether you have employees\n• Whether you are registered for VAT\n\nThe estimator uses TRA's official presumptive tax tables to give you an instant breakdown.\n\n*Quick example:* A retail shop with TZS 2M monthly turnover pays approximately TZS 14,000/month in presumptive tax.\n\nShall I open the estimator for you?`,
+
+    // TIN registration
+    "tin|register|registration|taxpayer identification|sijasajili|new business": `📋 *How to Register for TIN (Tax Identification Number)*\n\nEvery business and individual earning income in Tanzania must have a TIN. Registration is *free*.\n\n*Steps to register:*\n1. Visit *tra.go.tz* and click "Register for TIN"\n2. Fill in your personal/business details\n3. Upload your National ID (NIDA) or passport\n4. Submit — TIN is issued within 24–48 hours\n\n*Alternatively:* Visit any TRA regional office with your original ID and a completed TIN application form.\n\n*Documents needed:*\n• National ID (NIDA card) or passport\n• Business registration certificate (for companies)\n• Proof of address\n\n⚠️ Operating without a TIN is a tax offence under the Tax Administration Act.\n\nWould you like guidance on what to do after getting your TIN?`,
+
+    // Dispute
+    "dispute|malalamiko|objection|appeal|disagree|assessment": `⚖️ *How to File a Tax Dispute with TRA*\n\nIf you disagree with a TRA tax assessment, you have the right to object.\n\n*Step-by-step process:*\n\n1️⃣ *File a Notice of Objection* — within *30 days* of receiving the assessment. Use TRA Form 36 available at tra.go.tz.\n\n2️⃣ *Include supporting documents* — receipts, financial records, bank statements showing your actual income/expenses.\n\n3️⃣ *Pay the undisputed portion* — TRA requires you pay the amount you agree with while the dispute is under review.\n\n4️⃣ *Await TRA decision* — TRA must respond within 6 months.\n\n5️⃣ *Appeal to Tax Revenue Appeals Board (TRAB)* — if TRA's decision is unsatisfactory, you can escalate within 30 days.\n\n⚠️ *Important:* Missing the 30-day window forfeits your right to object. Act quickly.\n\nWould you like help understanding what documents to prepare?`,
+
+    // Deadlines / returns
+    "deadline|due date|when|return|filing|file|submit": `📅 *Key Tax Deadlines in Tanzania*\n\n| Tax Type | Deadline |\n|---|---|\n| Income Tax Return | 6 months after financial year end |\n| VAT Return | Monthly, by 20th of following month |\n| PAYE (monthly) | 7th of the following month |\n| Withholding Tax | 7th of the following month |\n| SDL | 7th of the following month |\n| Presumptive Tax | Quarterly or annually (based on regime) |\n\n💡 *Tip:* Late filing attracts a penalty of TZS 225,000 for individuals or TZS 750,000 for companies, plus interest of 5% per month on unpaid tax.\n\nWould you like help with a specific tax type?`,
+
+    // VAT
+    "vat|value added|kodi ya ongezeko": `🧾 *VAT in Tanzania — What You Need to Know*\n\n*What is VAT?*\nValue Added Tax is a consumption tax charged at 18% on goods and services sold in Tanzania.\n\n*When must you register?*\nYou must register for VAT if your annual taxable turnover exceeds *TZS 200 million*.\n\n*How it works:*\n• You charge 18% VAT on your sales (output tax)\n• You claim back VAT on your business purchases (input tax)\n• You remit the difference to TRA monthly by the 20th\n\n*How to register for VAT:*\n1. Log in to tra.go.tz with your TIN\n2. Apply for VAT registration online\n3. TRA will inspect your business and approve registration\n\n⚠️ Failing to register for VAT when required carries penalties of up to TZS 5 million.\n\nWould you like to know more about VAT returns or exemptions?`,
+
+    // PAYE
+    "paye|salary|employee|employer|payroll|wages": `💼 *PAYE (Pay As You Earn) — Tanzania*\n\nIf you employ workers, you must deduct PAYE from their salaries and remit to TRA by the *7th of the following month*.\n\n*PAYE Rates (monthly income):*\n• TZS 0 – 270,000: 0%\n• TZS 270,001 – 520,000: 9%\n• TZS 520,001 – 760,000: 20%\n• TZS 760,001 – 1,000,000: 25%\n• Above TZS 1,000,000: 30%\n\n*Skills Development Levy (SDL):*\n4% of gross payroll — also remitted monthly by the 7th.\n\n*How to remit:*\nLog in to tra.go.tz → File PAYE Return → Pay via bank or mobile money.\n\n💡 Non-compliance with PAYE is one of the most penalised areas. Penalties include 5% per month interest plus prosecution risk.\n\nWould you like to calculate PAYE for a specific salary?`,
+
+    // Presumptive tax
+    "presumptive|small trader|vikwazo": `📊 *Presumptive Tax Regime — Tanzania*\n\nFor small businesses with annual turnover *below TZS 100 million*, TRA offers a simplified presumptive tax system.\n\n*Rate Bands (Annual Turnover):*\n• TZS 0 – 4,000,000: No tax\n• TZS 4M – 7M: 2% on amount above TZS 4M\n• TZS 7M – 14M: TZS 60,000 + 3% above TZS 7M\n• TZS 14M – 100M: TZS 270,000 + 3.5% above TZS 14M\n\n*Benefits:*\n• No need to keep complex accounts\n• Simpler filing requirements\n• Lower rates than standard corporate tax\n\n*How to file:*\n1. Visit tra.go.tz → Self Assessment → Presumptive Tax\n2. Enter your annual turnover\n3. Pay via bank, mobile money, or TRA payment portal\n\nWould you like to use the estimator to calculate your exact amount?`,
+
+    // Corporate tax
+    "corporate|company|business income|income tax|profit": `🏢 *Corporate Income Tax — Tanzania*\n\n*Standard Rate:* 30% of net taxable profit\n\n*For newly listed companies:* 25% for 3 years after listing on DSE\n\n*Tax year:* January–December (or approved alternative)\n\n*Key obligations:*\n1. File annual income tax return within 6 months of year end\n2. Pay provisional tax quarterly (25% each quarter)\n3. Maintain proper books of accounts\n4. Submit audited financial statements (for companies above TZS 200M)\n\n*Deductible expenses include:*\n• Rent, salaries, utilities\n• Depreciation on assets\n• Interest on business loans\n• Marketing and advertising\n\n⚠️ Penalties for late filing: TZS 750,000 + 5% per month on unpaid tax.\n\nWould you like guidance on quarterly provisional tax payments?`,
+
+    // How to pay
+    "pay|payment|lipa|kulipa|how to pay|payment method": `💳 *How to Pay Your Taxes to TRA*\n\nTRA accepts payment through multiple channels:\n\n1️⃣ *Mobile Money*\n• M-Pesa, Airtel Money, Tigo Pesa, Halopesa\n• Dial *150*00# (M-Pesa) → Lipa → TRA\n• Use your TIN as the reference number\n\n2️⃣ *Bank Transfer / Direct Deposit*\n• TRA has accounts at CRDB, NMB, NBC, and other banks\n• Use TRA payment slip with your TIN and tax type\n\n3️⃣ *TRA Online Portal (tra.go.tz)*\n• Log in → Payments → Generate payment reference\n• Pay at bank or mobile money using the generated code\n\n4️⃣ *TRA Offices*\n• Pay at any regional TRA office cashier\n\n💡 *Always keep your payment receipt* — it is proof of compliance and needed for any future queries.\n\nWould you like to know how to check your payment status?`,
+
+    // Default / fallback
+    "default": `🤖 *TRA SmartAssist is here to help!*\n\nI can assist with:\n• 🧮 Tax estimation (use the Estimator tab)\n• 📋 TIN registration steps\n• ⚖️ Filing a tax dispute\n• 📅 Tax deadlines and filing dates\n• 🧾 VAT registration and returns\n• 💼 PAYE and payroll taxes\n• 💳 How to pay your taxes\n• 📊 Presumptive tax for small businesses\n\nTry typing a specific question like:\n*"How do I register for TIN?"*\n*"When is my VAT return due?"*\n*"How much tax does my shop pay?"*\n\nOr use the quick chips at the bottom to get started.`
+  },
+  sw: {
+    "sme|small business|biashara ndogo|duka|bodaboda|informal": `📊 *Kodi kwa Biashara Ndogo Tanzania*\n\nKodi kuu zinazotumika:\n\n1️⃣ *Kodi ya Makisio (Presumptive Tax)* — kwa biashara zenye mauzo ya kila mwaka chini ya TZS 100M. Viwango ni 0% hadi 3.5%.\n\n2️⃣ *Ushuru wa Maendeleo ya Ujuzi (SDL)* — 4% ya mishahara ikiwa una wafanyakazi.\n\n3️⃣ *VAT* — inahitajika tu mauzo ya kila mwaka yakizidi TZS 200M (kiwango: 18%).\n\n4️⃣ *PAYE* — inafutwa kutoka mishahara ya wafanyakazi (0%–30%).\n\n💡 Ikiwa mauzo yako ya kila mwaka ni chini ya TZS 4M, haulazimiki kulipa kodi.\n\nUnataka kukokotoa kodi yako? Tumia kichupo cha 🧮 Kikokotoo.`,
+
+    "tin|sajili|usajili|taxpayer|nambari ya mlipakodi": `📋 *Jinsi ya Kusajili TIN*\n\nKila mtu anayepata kipato Tanzania lazima awe na TIN. Usajili ni *bila malipo*.\n\n*Hatua za kusajili:*\n1. Tembelea *tra.go.tz* na bonyeza "Register for TIN"\n2. Jaza maelezo yako ya kibinafsi/biashara\n3. Pakia Kitambulisho cha Taifa (NIDA) au pasipoti\n4. Wasilisha — TIN hutolewa ndani ya saa 24–48\n\n*Vinginevyo:* Tembelea ofisi yoyote ya TRA na kitambulisho chako cha asili.\n\n*Nyaraka zinazohitajika:*\n• Kitambulisho cha Taifa (NIDA) au pasipoti\n• Cheti cha usajili wa biashara (kwa makampuni)\n• Uthibitisho wa makazi\n\n⚠️ Kufanya biashara bila TIN ni kosa la kisheria.`,
+
+    "dispute|malalamiko|pingamizi|tathmini|kutokubaliana": `⚖️ *Jinsi ya Kuwasilisha Malalamiko TRA*\n\nUkipingana na tathmini ya TRA, una haki ya kupinga.\n\n*Mchakato wa hatua kwa hatua:*\n\n1️⃣ *Wasilisha Notisi ya Pingamizi* — ndani ya siku *30* za kupokea tathmini. Tumia Fomu 36 ya TRA kutoka tra.go.tz.\n\n2️⃣ *Ambatisha nyaraka* — risiti, kumbukumbu za fedha, taarifa za benki.\n\n3️⃣ *Lipa sehemu inayokubaliwa* — TRA inahitaji ulipe kiasi unachokubali wakati pingamizi lipo.\n\n4️⃣ *Subiri uamuzi wa TRA* — TRA lazima ijibu ndani ya miezi 6.\n\n5️⃣ *Rufaa kwa TRAB* — ikiwa uamuzi hautoridhishi, unaweza kupeleka kwa Bodi ya Rufaa ndani ya siku 30.\n\n⚠️ Kukosa muda wa siku 30 kunakufanya upoteze haki ya kupinga.`,
+
+    "deadline|tarehe|muda|kuwasilisha|return|faili": `📅 *Muda Muhimu wa Kodi Tanzania*\n\n• Kodi ya Mapato: Miezi 6 baada ya mwisho wa mwaka wa fedha\n• VAT: Kila mwezi, ifikapo tarehe 20 ya mwezi unaofuata\n• PAYE: Tarehe 7 ya mwezi unaofuata\n• SDL: Tarehe 7 ya mwezi unaofuata\n• Kodi ya Makisio: Kila robo mwaka au kila mwaka\n\n💡 Kuchelewa kuwasilisha kunaadhibiwa TZS 225,000 (watu binafsi) au TZS 750,000 (makampuni) pamoja na riba ya 5% kwa kila mwezi.`,
+
+    "vat|ongezeko la thamani|kodi ya ongezeko": `🧾 *VAT Tanzania*\n\n*VAT ni nini?*\nKodi ya Ongezeko la Thamani inachajiwa kwa kiwango cha 18% kwenye bidhaa na huduma.\n\n*Lini lazima usajili?*\nLazima usajili VAT mauzo yako ya kila mwaka yakizidi *TZS milioni 200*.\n\n*Jinsi inavyofanya kazi:*\n• Unachaji 18% VAT kwenye mauzo yako\n• Unarejesha VAT uliyolipa kwenye ununuzi wako wa biashara\n• Unalipa tofauti kwa TRA kila mwezi ifikapo tarehe 20\n\n⚠️ Kushindwa kusajili VAT inapohitajika kunaweza kupelekea faini ya TZS 5 milioni.`,
+
+    "lipa|malipo|jinsi ya kulipa|payment": `💳 *Jinsi ya Kulipa Kodi TRA*\n\n1️⃣ *Pesa ya Simu*\n• M-Pesa, Airtel Money, Tigo Pesa\n• Piga *150*00# → Lipa → TRA\n• Tumia TIN yako kama nambari ya kumbukumbu\n\n2️⃣ *Benki*\n• TRA ina akaunti katika CRDB, NMB, NBC\n• Tumia kijitabu cha malipo ya TRA\n\n3️⃣ *Mtandao (tra.go.tz)*\n• Ingia → Malipo → Zisha nambari ya malipo\n\n💡 Hifadhi risiti yako ya malipo daima — ni ushahidi wa utiifu wako.`,
+
+    "default": `🤖 *TRA SmartAssist iko hapa kukusaidia!*\n\nNaweza kukusaidia na:\n• 🧮 Kukokotoa kodi (tumia kichupo cha Kikokotoo)\n• 📋 Hatua za usajili wa TIN\n• ⚖️ Kuwasilisha malalamiko ya kodi\n• 📅 Muda wa kuwasilisha kodi\n• 🧾 Usajili wa VAT\n• 💼 PAYE na kodi za mishahara\n• 💳 Jinsi ya kulipa kodi\n\nJaribu kuandika swali kama:\n*"Ninasajili TIN vipi?"*\n*"Mauzo yangu ya kila mwezi ni TZS 3M, nalipa kodi ngapi?"*`
+  }
+};
+
+function getAIResponse(question, lang) {
+  const q = question.toLowerCase();
+  const bank = KB[lang] || KB.en;
+  for (const [pattern, response] of Object.entries(bank)) {
+    if (pattern === 'default') continue;
+    const keywords = pattern.split('|');
+    if (keywords.some(kw => q.includes(kw))) {
+      return response;
+    }
+  }
+  // If no match, try English bank as fallback
+  if (lang === 'sw') {
+    for (const [pattern, response] of Object.entries(KB.en)) {
+      if (pattern === 'default') continue;
+      const keywords = pattern.split('|');
+      if (keywords.some(kw => q.includes(kw))) return response;
+    }
+  }
+  return bank.default;
+}
+
+// ===================== STATE =====================
+let queriesCount = 0, estimatesCount = 0, currentLang = 'en', currentMode = 'chat', isBusy = false;
+
+// ===================== UI HELPERS =====================
+function animateStat(id, val) {
+  const el = document.getElementById(id);
+  const start = parseInt(el.textContent)||0;
+  let i=0; const steps=16;
+  const iv = setInterval(()=>{ i++; el.textContent=Math.round(start+(val-start)*i/steps); if(i>=steps)clearInterval(iv); },25);
+}
+
+function getTime() {
+  return new Date().toLocaleTimeString('en-TZ',{hour:'2-digit',minute:'2-digit'});
+}
+
+function addMessage(html, role) {
+  const c = document.getElementById('chatMessages');
+  const row = document.createElement('div'); row.className=`msg-row ${role}`;
+  const bubble = document.createElement('div'); bubble.className='msg-bubble';
+  // Format: convert *bold*, newlines
+  let formatted = html
+    .replace(/\*([^*]+)\*/g,'<strong>$1</strong>')
+    .replace(/\n/g,'<br>');
+  bubble.innerHTML = formatted + (role==='out'?' <span class="tick">✓✓</span>':'');
+  const time = document.createElement('div'); time.className='msg-time'; time.textContent=getTime();
+  row.appendChild(bubble); row.appendChild(time);
+  c.appendChild(row); c.scrollTop=c.scrollHeight;
+}
+
+function showTyping(show) {
+  document.getElementById('typingIndicator').classList.toggle('visible',show);
+  isBusy=show; document.getElementById('sendBtn').disabled=show;
+  document.getElementById('chatMessages').scrollTop=9999;
+}
+
+// ===================== CHAT =====================
+function handleKey(e){ if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();} }
+function autoResize(el){ el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,120)+'px'; }
+
+function sendChip(text){ switchMode('chat'); document.getElementById('chatInput').value=text; sendMessage(); }
+
+async function sendMessage() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if(!text||isBusy) return;
+  input.value=''; input.style.height='auto';
+  document.getElementById('quickChips').style.display='none';
+  addMessage(text,'out');
+  queriesCount++; animateStat('queriesCount',queriesCount);
+  showTyping(true);
+
+  // Simulate realistic typing delay (0.8s – 1.8s)
+  const delay = 800 + Math.random()*1000;
+  await new Promise(r=>setTimeout(r,delay));
+
+  const reply = getAIResponse(text, currentLang);
+  showTyping(false);
+  addMessage(reply,'in');
+}
+
+function clearChat() {
+  document.getElementById('chatMessages').innerHTML='<div class="date-divider"><span>Today</span></div>';
+  const greet = currentLang==='sw'
+    ? '👋 Habari! Mimi ni *TRA SmartAssist*. Naweza kukusaidia vipi leo?'
+    : '👋 Habari! I am *TRA SmartAssist*, your AI tax companion. How can I assist you today?';
+  addMessage(greet,'in');
+  document.getElementById('quickChips').style.display='flex';
+}
+
+// ===================== MODE =====================
+function switchMode(mode) {
+  currentMode=mode;
+  document.getElementById('chat-view').style.display=mode==='chat'?'flex':'none';
+  document.getElementById('estimator-view').classList.toggle('active',mode==='estimator');
+  document.getElementById('tab-chat').classList.toggle('active',mode==='chat');
+  document.getElementById('tab-estimator').classList.toggle('active',mode==='estimator');
+  ['chat','estimator'].forEach(m=>{
+    const btn=document.getElementById('nav-'+m);
+    if(btn) btn.classList.toggle('active',m===mode);
+  });
+}
+
+// ===================== LANGUAGE =====================
+function toggleLang(){ setLang(currentLang==='en'?'sw':'en'); }
+function setLang(lang) {
+  currentLang=lang;
+  document.body.classList.toggle('sw-lang',lang==='sw');
+  document.getElementById('langEn').classList.toggle('active',lang==='en');
+  document.getElementById('langSw').classList.toggle('active',lang==='sw');
+  document.getElementById('chatInput').placeholder=lang==='sw'?'Andika swali lako la kodi...':'Type your tax question...';
+}
+
+// ===================== TAX ESTIMATOR =====================
+function formatNum(n){ return Math.round(n).toLocaleString('en-TZ'); }
+
+function calculateTax() {
+  const bizType=document.getElementById('bizType').value;
+  const turnover=parseFloat(document.getElementById('turnover').value);
+  const vatReg=document.getElementById('vatReg').value;
+  const employees=document.getElementById('employees').value;
+  if(!bizType||!turnover||isNaN(turnover)){ alert('Please fill in all required fields.'); return; }
+
+  const annual=turnover*12;
+  let monthlyTax=0, breakdown='';
+
+  if(annual<=4000000){
+    monthlyTax=0;
+    breakdown='✅ Annual turnover below TZS 4M — No tax payable under presumptive regime.';
+  } else if(annual<=7000000){
+    monthlyTax=Math.round((annual-4000000)*0.02/12);
+    breakdown=`📊 Presumptive Tax: 2% on income above TZS 4M/year\nAnnual tax: TZS ${formatNum((annual-4000000)*0.02)}`;
+  } else if(annual<=14000000){
+    monthlyTax=Math.round((60000+(annual-7000000)*0.03)/12);
+    breakdown=`📊 Presumptive Tax: TZS 60,000 + 3% above TZS 7M\nAnnual tax: TZS ${formatNum(60000+(annual-7000000)*0.03)}`;
+  } else if(annual<=100000000){
+    monthlyTax=Math.round((270000+(annual-14000000)*0.035)/12);
+    breakdown=`📊 Presumptive Tax: TZS 270,000 + 3.5% above TZS 14M\nAnnual tax: TZS ${formatNum(270000+(annual-14000000)*0.035)}`;
+  } else {
+    monthlyTax=Math.round(annual*0.30/12);
+    breakdown=`📊 Standard Corporate Tax: 30% of estimated net profit\nNote: Annual turnover exceeds TZS 100M — standard regime applies.`;
+  }
+
+  let extra='';
+  if(employees!=='0') extra+='\n⚠️ SDL (Skills Development Levy): 4% of gross payroll also applies';
+  if(vatReg==='yes') extra+='\n💰 VAT: Collect 18% from customers, remit monthly by 20th';
+  if(annual>200000000&&vatReg==='no') extra+='\n⚠️ Your turnover exceeds TZS 200M — VAT registration is mandatory!';
+
+  document.getElementById('resultAmount').textContent=`TZS ${formatNum(monthlyTax)}/mo`;
+  document.getElementById('resultBreakdown').innerHTML=(breakdown+extra).replace(/\n/g,'<br>');
+  const rc=document.getElementById('taxResult');
+  rc.classList.add('visible');
+  rc.scrollIntoView({behavior:'smooth',block:'nearest'});
+  estimatesCount++; animateStat('estimatesCount',estimatesCount);
+}
+
+// ===================== MODAL =====================
+function openModal(){ document.getElementById('howToModal').classList.add('open'); }
+function closeModal(){ document.getElementById('howToModal').classList.remove('open'); }
+document.getElementById('howToModal').addEventListener('click',function(e){ if(e.target===this)closeModal(); });
+
+// ===================== INIT =====================
+setTimeout(()=>{
+  const targets=['p1:95','p2:90','p3:80','p4:85'];
+  targets.forEach(t=>{ const[id,w]=t.split(':'); const el=document.getElementById(id); if(el)el.style.width=w+'%'; });
+},400);
+
+// Simulate live counter ticking
+setInterval(()=>{ if(Math.random()>.65){ queriesCount+=Math.floor(Math.random()*2+1); animateStat('queriesCount',queriesCount); } },5000);
+
+// ===================== SWITCH MODE (updated to include payment) =====================
+const _origSwitch = switchMode;
+switchMode = function(mode) {
+  // hide all panels
+  document.getElementById('chat-view').style.display = 'none';
+  document.getElementById('estimator-view').classList.remove('active');
+  const pv = document.getElementById('payment-view');
+  if(pv) pv.style.display = 'none';
+
+  // show selected
+  if(mode==='chat') document.getElementById('chat-view').style.display='flex';
+  else if(mode==='estimator') document.getElementById('estimator-view').classList.add('active');
+  else if(mode==='payment' && pv) { pv.style.display='flex'; pv.style.flexDirection='column'; }
+
+  // tabs
+  ['chat','estimator','payment'].forEach(m=>{
+    const t=document.getElementById('tab-'+m);
+    if(t) t.classList.toggle('active', m===mode);
+  });
+  // sidebar nav
+  ['chat','estimator'].forEach(m=>{
+    const b=document.getElementById('nav-'+m);
+    if(b) b.classList.toggle('active', m===mode);
+  });
+  const pb = document.getElementById('nav-payment');
+  if(pb) pb.classList.toggle('active', mode==='payment');
+  currentMode=mode;
+};
+
+// ===================== GEPG PAYMENT FLOW =====================
+let gepgState = { step:1, tin:'', name:'', taxtype:'', period:'', amount:0, controlNum:'', channel:'' };
+
+function genControlNum() {
+  const d = Date.now().toString().slice(-6);
+  const r = Math.floor(Math.random()*9000+1000);
+  return `GePG-${d}-${r}`;
+}
+
+function genReceiptNum() {
+  const y = new Date().getFullYear();
+  const r = Math.floor(Math.random()*900000+100000);
+  return `TRA-${y}-${r}`;
+}
+
+function goStep(n) {
+  // only allow going back, not skipping forward
+  if(n > gepgState.step) return;
+  showPayStep(n);
+}
+
+function showPayStep(n) {
+  gepgState.step = n;
+  for(let i=1;i<=4;i++){
+    const s = document.getElementById('pay-step-'+i);
+    if(s) s.style.display = i===n ? 'block' : 'none';
+    const sn = document.getElementById('sn'+i);
+    if(sn){
+      sn.classList.remove('active','done');
+      if(i===n) sn.classList.add('active');
+      else if(i<n) sn.classList.add('done');
+    }
+    const sl = document.getElementById('sl'+i);
+    if(sl) sl.classList.toggle('done', i<n);
+  }
+}
+
+function step1Next() {
+  const tin = document.getElementById('p-tin').value.trim();
+  const name = document.getElementById('p-name').value.trim();
+  const taxtype = document.getElementById('p-taxtype').value;
+  const period = document.getElementById('p-period').value;
+  const amount = parseFloat(document.getElementById('p-amount').value);
+
+  if(!tin||!name||!taxtype||!amount||isNaN(amount)){
+    alert('Please fill in all fields before continuing.'); return;
+  }
+  if(amount <= 0){ alert('Amount must be greater than 0.'); return; }
+
+  gepgState = { ...gepgState, tin, name, taxtype, period, amount, controlNum: genControlNum() };
+
+  // Populate step 2
+  document.getElementById('gepg-number').textContent = gepgState.controlNum;
+  const taxLabels = {
+    presumptive:'Presumptive Tax', vat:'VAT Return', paye:'PAYE',
+    corporate:'Corporate Income Tax', sdl:'Skills Development Levy', withholding:'Withholding Tax'
+  };
+  document.getElementById('gepg-summary').innerHTML =
+    `<strong>Taxpayer:</strong> ${name}<br>` +
+    `<strong>TIN:</strong> ${tin}<br>` +
+    `<strong>Tax Type:</strong> ${taxLabels[taxtype]||taxtype}<br>` +
+    `<strong>Period:</strong> ${period}<br>` +
+    `<strong>Amount:</strong> <span style="color:var(--tra-accent);font-weight:700">TZS ${formatNum(amount)}</span>`;
+
+  showPayStep(2);
+}
+
+function step2Next() {
+  // pick a random channel for demo
+  const channels = ['M-Pesa (*150*00#)','Airtel Money (*150*60#)','CRDB Bank Transfer','NMB Internet Banking'];
+  gepgState.channel = channels[Math.floor(Math.random()*channels.length)];
+  showPayStep(3);
+  runProcessingAnimation();
+}
+
+function runProcessingAnimation() {
+  const steps = [
+    { pct:20, icon:'📡', title:'Connecting to GePG...', msg:'Establishing secure connection to Tanzania\'s Government e-Payment Gateway.' },
+    { pct:45, icon:'🔍', title:'Verifying TIN...', msg:`Confirming taxpayer identity for TIN ${gepgState.tin} in TRA database.` },
+    { pct:70, icon:'💳', title:'Processing Payment...', msg:`Confirming payment of TZS ${formatNum(gepgState.amount)} via ${gepgState.channel}.` },
+    { pct:90, icon:'🖨️', title:'Generating Receipt...', msg:'Digitally signing and recording official TRA receipt in GePG system.' },
+    { pct:100, icon:'✅', title:'Payment Confirmed!', msg:'Your tax payment has been recorded. Preparing your official receipt...' },
+  ];
+
+  let i = 0;
+  const bar = document.getElementById('proc-bar');
+  const icon = document.getElementById('proc-icon');
+  const title = document.getElementById('proc-title');
+  const msg = document.getElementById('proc-msg');
+  const label = document.getElementById('proc-step-label');
+
+  function runStep() {
+    if(i >= steps.length) {
+      setTimeout(()=>{ buildReceipt(); showPayStep(4); }, 600);
+      return;
+    }
+    const s = steps[i];
+    if(bar) bar.style.width = s.pct+'%';
+    if(icon) icon.textContent = s.icon;
+    if(title) title.textContent = s.title;
+    if(msg) msg.textContent = s.msg;
+    if(label) label.textContent = `Step ${i+1} of ${steps.length}`;
+    i++;
+    setTimeout(runStep, 900);
+  }
+  runStep();
+}
+
+function buildReceipt() {
+  const taxLabels = {
+    presumptive:'Presumptive Tax', vat:'VAT Return', paye:'PAYE',
+    corporate:'Corporate Income Tax', sdl:'Skills Development Levy (SDL)', withholding:'Withholding Tax'
+  };
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('en-TZ',{day:'2-digit',month:'long',year:'numeric'}) +
+    ' · ' + now.toLocaleTimeString('en-TZ',{hour:'2-digit',minute:'2-digit'});
+
+  document.getElementById('r-receipt-no').textContent = genReceiptNum();
+  document.getElementById('r-gepg-no').textContent = gepgState.controlNum;
+  document.getElementById('r-name').textContent = gepgState.name;
+  document.getElementById('r-tin').textContent = gepgState.tin;
+  document.getElementById('r-taxtype').textContent = taxLabels[gepgState.taxtype]||gepgState.taxtype;
+  document.getElementById('r-period').textContent = gepgState.period;
+  document.getElementById('r-date').textContent = dateStr;
+  document.getElementById('r-channel').textContent = gepgState.channel;
+  document.getElementById('r-amount').textContent = 'TZS '+formatNum(gepgState.amount);
+
+  // simple QR visual
+  const qr = document.getElementById('qr-placeholder');
+  if(qr) {
+    qr.style.background = 'white';
+    qr.innerHTML = `<svg width="56" height="56" viewBox="0 0 56 56" xmlns="http://www.w3.org/2000/svg">
+      <rect width="56" height="56" fill="white"/>
+      <rect x="2" y="2" width="20" height="20" rx="2" fill="none" stroke="#003B6F" stroke-width="2"/>
+      <rect x="6" y="6" width="12" height="12" fill="#003B6F"/>
+      <rect x="34" y="2" width="20" height="20" rx="2" fill="none" stroke="#003B6F" stroke-width="2"/>
+      <rect x="38" y="6" width="12" height="12" fill="#003B6F"/>
+      <rect x="2" y="34" width="20" height="20" rx="2" fill="none" stroke="#003B6F" stroke-width="2"/>
+      <rect x="6" y="38" width="12" height="12" fill="#003B6F"/>
+      <rect x="26" y="26" width="4" height="4" fill="#003B6F"/>
+      <rect x="32" y="26" width="4" height="4" fill="#003B6F"/>
+      <rect x="38" y="26" width="4" height="4" fill="#003B6F"/>
+      <rect x="44" y="26" width="8" height="4" fill="#003B6F"/>
+      <rect x="26" y="32" width="4" height="4" fill="#003B6F"/>
+      <rect x="34" y="32" width="8" height="4" fill="#003B6F"/>
+      <rect x="26" y="38" width="4" height="12" fill="#003B6F"/>
+      <rect x="32" y="42" width="4" height="8" fill="#003B6F"/>
+      <rect x="38" y="38" width="4" height="4" fill="#003B6F"/>
+      <rect x="44" y="38" width="8" height="4" fill="#003B6F"/>
+      <rect x="44" y="44" width="8" height="8" fill="#003B6F"/>
+    </svg>`;
+  }
+}
+
+function printReceipt() {
+  window.print();
+}
+
+function resetPayment() {
+  gepgState = { step:1, tin:'', name:'', taxtype:'', period:'', amount:0, controlNum:'', channel:'' };
+  ['p-tin','p-name','p-amount'].forEach(id=>{ const el=document.getElementById(id); if(el)el.value=''; });
+  ['p-taxtype','p-period'].forEach(id=>{ const el=document.getElementById(id); if(el)el.selectedIndex=0; });
+  if(document.getElementById('proc-bar')) document.getElementById('proc-bar').style.width='0%';
+  showPayStep(1);
+}
+
+// init payment view hidden
+(function(){ const pv=document.getElementById('payment-view'); if(pv) pv.style.display='none'; })();
+</script>
+</body>
+</html>
