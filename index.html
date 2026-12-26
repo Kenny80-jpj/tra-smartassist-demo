@@ -1,4 +1,14 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><title>TRA SmartAssist</title>
+<html lang="en"><meta charset="utf-8"><link rel="manifest" href="./app.webmanifest">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<meta name="theme-color" content="#112943">
+<meta name="apple-mobile-web-app-title" content="SmartAssist">
+<meta name="mobile-web-app-capable" content="yes">
+<script>
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('./app-sw.js').catch(console.warn);
+}
+</script>
+<title>TRA SmartAssist</title>
 <meta http-equiv="refresh" content="0;url=TRA_SmartAssist_Demo.html">
 <a href="TRA_SmartAssist_Demo.html">Open TRA SmartAssist</a></html>
