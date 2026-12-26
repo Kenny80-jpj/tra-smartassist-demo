@@ -1,7 +1,7 @@
 // Each app owns its URL prefix, including when several apps share a Pages domain.
 const prefix = self.registration.scope;
 const key = prefix + 'offline-v1';
-const shell = ['./', './app.webmanifest', './icon-192.png', './icon-512.png'];
+const shell = ['./', './TRA_SmartAssist_Demo.html', './icon-180.png', './app.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', event => event.waitUntil(
   caches.open(key).then(cache => cache.addAll(shell)).then(() => self.skipWaiting())
 ));
